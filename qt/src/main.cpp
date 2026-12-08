@@ -5,6 +5,8 @@
 
 #include <QApplication>
 #include <QDebug>
+#include <QGuiApplication>
+#include <QTextStream>
 #include <QWebEngineProfile>
 
 #include <memory>
@@ -17,6 +19,11 @@ int main(int argc, char *argv[])
     }
 
     QApplication app(argc, argv);
+    QGuiApplication::setDesktopFileName(QStringLiteral("com.adamandhisagents.applemusic.qtdev"));
+    if (app.arguments().contains(QStringLiteral("--print-desktop-file-name"))) {
+        QTextStream(stdout) << QGuiApplication::desktopFileName() << Qt::endl;
+        return 0;
+    }
     const bool smokeAboutBlank = app.arguments().contains(QStringLiteral("--smoke-about-blank"));
 
     QString error;

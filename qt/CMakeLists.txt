@@ -88,6 +88,10 @@ if(BUILD_TESTING)
 
     add_test(NAME WebEngineGuardTest COMMAND WebEngineGuardTest)
 
+    add_test(NAME DesktopIdentityTest
+        COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/DesktopIdentityTest.sh
+                $<TARGET_FILE:apple-music-aaha-qt-dev>)
+
     find_program(STRACE_EXECUTABLE strace)
     if(STRACE_EXECUTABLE)
         add_test(NAME WebEngineGuardSmokeTest

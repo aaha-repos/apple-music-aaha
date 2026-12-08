@@ -21,10 +21,16 @@ rpm_build_path=$(command -v "$rpm_build") || {
 rpm_build_path=$(readlink -f "$rpm_build_path")
 rpm_bin_dir=$(dirname "$rpm_build_path")
 rpm_lib_dir=$(readlink -f "$rpm_bin_dir/../lib/rpm")
-rpm_helper_macros=()
+rpm_helper_options=()
 if [[ -x "$rpm_bin_dir/rpmuncompress" && -x "$rpm_lib_dir/brp-compress" ]]; then
-    rpm_helper_macros+=(--define "__rpmuncompress $rpm_bin_dir/rpmuncompress")
-    rpm_helper_macros+=(--define "_rpmconfigdir $rpm_lib_dir")
+    elf_attr="$rpm_lib_dir/fileattrs/elf.attr"
+    [[ -f "$elf_attr" && -x "$rpm_lib_dir/elfdeps" ]] || {
+        echo "extracted RPM ELF dependency helpers are incomplete: $rpm_lib_dir" >&2
+        exit 1
+    }
+    rpm_helper_options+=(--define "__rpmuncompress $rpm_bin_dir/rpmuncompress")
+    rpm_helper_options+=(--define "_rpmconfigdir $rpm_lib_dir")
+    rpm_helper_options+=(--load "$elf_attr")
 fi
 
 topdir=${AAHA_RPM_TOPDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/aaha-rpmbuild/apple-music-aaha-qt-dev/$commit}
@@ -49,7 +55,7 @@ git -C "$repo_root" show "$commit:qt/packaging/apple-music-aaha-qt-dev.spec" \
     --define "_topdir $topdir" \
     --define "source_commit $commit" \
     --define "source_short $short" \
-    "${rpm_helper_macros[@]}" \
+    "${rpm_helper_options[@]}" \
     "$topdir/SPECS/apple-music-aaha-qt-dev.spec"
 
 mapfile -t artifacts < <(find "$topdir/RPMS" -type f -name "apple-music-aaha-qt-dev-0.1.0-1.git${short}*.rpm" | sort)

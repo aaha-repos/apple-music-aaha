@@ -61,6 +61,12 @@ fi
 if grep -Eiq 'electron|widevine' <<<"$requires"; then
     fail "Electron or Widevine dependency"
 fi
+for soname in \
+    'libc.so.6()(64bit)' \
+    'libQt6Widgets.so.6()(64bit)' \
+    'libQt6WebEngineWidgets.so.6()(64bit)'; do
+    grep -Fq "$soname" <<<"$requires" || fail "missing generated ELF requirement: $soname"
+done
 
 extract_dir=$(mktemp -d)
 trap 'rm -rf "$extract_dir"' EXIT
@@ -76,6 +82,13 @@ done
 if grep -Eq '^([[:space:]]*Icon=|[[:space:]]*Exec=).*com\.adamandhisagents\.applemusic(\.desktop)?$' "$desktop"; then
     fail "production desktop identity in launcher"
 fi
+
+desktop_name=$(env QT_QPA_PLATFORM=offscreen \
+    XDG_DATA_HOME="$extract_dir/data" XDG_CACHE_HOME="$extract_dir/cache" \
+    timeout 10s "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
+    --smoke-about-blank --print-desktop-file-name)
+[[ "$desktop_name" == com.adamandhisagents.applemusic.qtdev ]] \
+    || fail "Qt runtime desktop file name is ${desktop_name:-<empty>}"
 
 grep -aFq -- '--widevine-path=/dev/null/aaha-widevine-disabled' \
     "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
