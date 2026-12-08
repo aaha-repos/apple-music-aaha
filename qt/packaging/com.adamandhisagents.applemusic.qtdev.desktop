@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Apple Music (AAHA Qt Preview)
+Comment=Unofficial CDM-disabled Qt shell preview
+Exec=apple-music-aaha-qt-dev
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=music;audio;streaming;
+StartupNotify=true
+StartupWMClass=com.adamandhisagents.applemusic.qtdev

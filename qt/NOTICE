@@ -1,0 +1,16 @@
+Apple Music AAHA Qt development preview
+Copyright 2026 Adam And His Agents (AAHA)
+Licensed under the Apache License, Version 2.0.
+
+This is an unofficial local test build of a Qt shell for the Apple Music web
+player. It is not endorsed by, sponsored by, or affiliated with Apple Inc.
+Apple and Apple Music are trademarks of Apple Inc. The application contains no
+Apple application code, media, credentials, or Apple-derived icon. Its launcher
+uses the system's generic audio-x-generic icon.
+
+The build uses system Qt Widgets and Qt WebEngine. It ships no Content
+Decryption Module, has no CDM updater, and deliberately blocks Qt WebEngine's
+automatic Widevine discovery. Protected playback is unverified. This local
+preview is for Qt shell and packaging checks until a separately rights-cleared
+CDM path and reviewed build are available. Use of the provider's web player
+remains subject to the applicable provider terms and privacy policy.

@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(AppleMusicAahaQt LANGUAGES CXX)
 
 include(CTest)
+include(GNUInstallDirs)
 
 find_package(Qt6 REQUIRED COMPONENTS Core WebEngineCore WebEngineWidgets Widgets)
 
@@ -19,6 +20,10 @@ target_include_directories(apple-music-aaha-qt-dev PRIVATE src)
 target_compile_features(apple-music-aaha-qt-dev PRIVATE cxx_std_20)
 target_link_libraries(apple-music-aaha-qt-dev PRIVATE Qt6::WebEngineWidgets)
 set_target_properties(apple-music-aaha-qt-dev PROPERTIES AUTOMOC ON)
+
+install(TARGETS apple-music-aaha-qt-dev RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/com.adamandhisagents.applemusic.qtdev.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Network Test)
