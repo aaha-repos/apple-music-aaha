@@ -9,11 +9,14 @@ replace the existing Electron release or claim protected playback works.
 On Fedora 45 x86_64, install the system Qt development packages and build tools:
 
 ```bash
-sudo dnf install cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtwebengine-devel
+sudo dnf install cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtwebengine-devel strace
 cmake -S qt -B build/qt -G Ninja -DBUILD_TESTING=ON
 cmake --build build/qt
 ctest --test-dir build/qt --output-on-failure
 ```
+
+`strace` enables the CTest blank-page process-flag check. The build itself does
+not require it.
 
 Run from the repository root in a normal Fedora KDE Plasma session:
 
@@ -30,9 +33,9 @@ QT_QPA_PLATFORM=offscreen build/qt/apple-music-aaha-qt-dev --smoke-about-blank
 
 ## Sign-in data and privacy
 
-The Qt build starts with a fresh, named WebEngine profile, so the owner should
-expect to sign in once through the Apple web page. By default its persistent
-storage is at
+The Qt build starts with a fresh, named WebEngine profile. When the later
+account test is cleared, the owner should expect to sign in once through the
+Apple web page. By default its persistent storage is at
 `~/.local/share/Adam And His Agents/apple-music-aaha-qt-dev` and its cache is
 at `~/.cache/Adam And His Agents/apple-music-aaha-qt-dev`. If
 `XDG_DATA_HOME` or `XDG_CACHE_HOME` is set, the corresponding root replaces
@@ -54,23 +57,38 @@ and playback.
 
 [Qt WebEngine sandboxes renderer processes by default on supported Linux
 systems](https://doc.qt.io/qt-6.11/qtwebengine-platform-notes.html#sandboxing-support).
-Before an account test, confirm `QTWEBENGINE_DISABLE_SANDBOX` is unset, that
-`QTWEBENGINE_CHROMIUM_FLAGS` does not contain `--no-sandbox`, and that the app
-was not started with a `--no-sandbox` argument. Leave remote debugging unset
-for signed-in use. With the app running, find a `QtWebEngineProcess` renderer
+This test build clears inherited `QTWEBENGINE_DISABLE_SANDBOX` and
+`QTWEBENGINE_REMOTE_DEBUGGING` settings and replaces inherited
+`QTWEBENGINE_CHROMIUM_FLAGS` before Qt starts. The replacement contains no
+`--no-sandbox` or remote-debugging option. Do not disable the sandbox or
+enable remote debugging for signed-in use. With the app running, find a
+`QtWebEngineProcess` renderer
 using `ps -eo pid,args` and check `/proc/<renderer-pid>/status` for
 `Seccomp: 2`, which confirms an active seccomp filter. If the sandbox prevents
 startup or the renderer has no filter, record that finding instead of disabling
 the sandbox. A blank-page smoke pass establishes startup only.
 
 [Qt documents](https://doc.qt.io/qt-6.11/qtwebengine-features.html#html5-drm)
-technical discovery of a system-installed Widevine CDM and an optional
-`QTWEBENGINE_CHROMIUM_FLAGS=--widevine-path=<authorized-path>` override. This
-build sets neither a CDM path nor an updater, and ships no CDM. Google's
+technical discovery of a system-installed Widevine CDM, but that is not an
+authorized route for this test build. At startup the app forces
+`--widevine-path=/dev/null/aaha-widevine-disabled`. In the exact
+[Qt WebEngine 6.11.2 implementation](https://raw.githubusercontent.com/qt/qtwebengine/v6.11.2/src/core/content_client_qt.cpp),
+a nonempty path prevents the usual Chrome, Firefox, and system search; the
+nonexistent path cannot register a CDM. Qt's
+[startup flag handling](https://raw.githubusercontent.com/qt/qtwebengine/v6.11.2/src/core/web_engine_context.cpp)
+makes this app-set environment value override inherited Chromium flags and
+`--webEngineArgs`. The URL request interceptor cannot stop Qt's native CDM
+filesystem scan. This temporary guard also discards other inherited Chromium
+flags; report graphics issues without bypassing it. Reverify this
+source-dependent guard and the effective
+WebEngine process flags whenever Qt WebEngine is upgraded.
+
+The app has no CDM updater and ships no CDM. Google's
 [Widevine LICENSE](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/third_party/widevine/LICENSE)
 requires a separate license agreement for CDM use. Technical discovery of a
 Chrome-installed CDM does not establish permission to load it in this Qt app.
 No independently authorized Qt CDM path has been established. Never copy or
-bundle a CDM from another application's private data. Without a permitted,
-working CDM, protected playback remains unverified; even a generic DRM check
-cannot substitute for a full Apple Music track test on the installed build.
+bundle a CDM from another application's private data. Protected playback
+remains unverified while this guard is active. Resolve the rights and technical
+gate before a full Apple Music track test on the installed build; a generic DRM
+check would not substitute for that test.

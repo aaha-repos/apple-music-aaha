@@ -1,6 +1,7 @@
 #include "HostDiagnostics.h"
 #include "MainWindow.h"
 #include "ProfileFactory.h"
+#include "WebEngineGuard.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -10,6 +11,11 @@
 
 int main(int argc, char *argv[])
 {
+    if (!enforceWebEngineBoundary()) {
+        qCritical() << "Cannot enforce Qt WebEngine startup boundary";
+        return 1;
+    }
+
     QApplication app(argc, argv);
     const bool smokeAboutBlank = app.arguments().contains(QStringLiteral("--smoke-about-blank"));
 

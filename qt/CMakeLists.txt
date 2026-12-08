@@ -12,6 +12,7 @@ add_executable(apple-music-aaha-qt-dev
     src/MainWindow.cpp
     src/NavigationPolicy.cpp
     src/ProfileFactory.cpp
+    src/WebEngineGuard.cpp
     src/main.cpp
 )
 target_include_directories(apple-music-aaha-qt-dev PRIVATE src)
@@ -70,4 +71,24 @@ if(BUILD_TESTING)
 
     add_test(NAME HostDiagnosticsTest COMMAND HostDiagnosticsTest)
     set_tests_properties(HostDiagnosticsTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(WebEngineGuardTest
+        src/WebEngineGuard.cpp
+        tests/WebEngineGuardTest.cpp
+    )
+    target_include_directories(WebEngineGuardTest PRIVATE src)
+    target_compile_features(WebEngineGuardTest PRIVATE cxx_std_17)
+    target_link_libraries(WebEngineGuardTest PRIVATE Qt6::Core Qt6::Test)
+    set_target_properties(WebEngineGuardTest PROPERTIES AUTOMOC ON)
+
+    add_test(NAME WebEngineGuardTest COMMAND WebEngineGuardTest)
+
+    find_program(STRACE_EXECUTABLE strace)
+    if(STRACE_EXECUTABLE)
+        add_test(NAME WebEngineGuardSmokeTest
+            COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/WebEngineGuardSmokeTest.sh
+                    $<TARGET_FILE:apple-music-aaha-qt-dev> ${STRACE_EXECUTABLE})
+    else()
+        message(WARNING "Install strace to run the WebEngine CDM guard process test")
+    endif()
 endif()
