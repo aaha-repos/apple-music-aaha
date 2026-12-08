@@ -1,0 +1,52 @@
+# Apple Music Qt replacement design
+
+Status: proposed for owner review, December 8, 2026.
+
+## Intent
+
+Build a maintained, Qt-owned Apple Music wrapper for Fedora KDE Plasma that can replace the current Electron v0.9.4 app after its core workflow and release requirements are verified. The [AAHA Qt contract](https://github.com/aaha-repos/aaha-strategy/issues/7#issuecomment-7353724698) requires the desktop shell, AAHA controls, lifecycle, and integration to be Qt. The existing [Apple Music validation task](https://github.com/aaha-repos/aaha-strategy/issues/15) supplies evidence for a later app disposition; this implementation belongs in `apple-music-aaha`, not the strategy map.
+
+The owner chose a maintained replacement, a Qt WebEngine view of Apple's web player, and a one-time sign-in to a fresh Qt profile. The owner has an active Apple Music subscription and will perform the final signed-in, full-track test on their Fedora KDE workstation. No account credentials are needed in code, logs, issues, or agent tools.
+
+## Goals and boundaries
+
+- Run `music.apple.com` in a Qt-owned desktop window on supported Fedora KDE Plasma, starting with Fedora 45 x86_64 Wayland. Keep the provider's web player as provider-controlled content. AAHA-owned window behavior, navigation, settings, dialogs, and desktop integration use Qt.
+- Complete an actual subscription track from start to finish and retain the signed-in session after a full app restart on the exact installed test build. The owner performs and records this account-based check.
+- Preserve the current user-facing safeguards where they remain applicable: controlled navigation and popups, external-link handoff, narrow permissions, sandboxing, clear privacy disclosure, optional host-only diagnostics, stable KDE launcher/window identity, and guarded profile removal.
+- Build from Fedora Qt packages and deliver an update-capable DNF RPM path once release gates pass. COPR is an option only if the exact package and rights are eligible. The public-release target is each still-supported Fedora KDE Plasma Desktop release from Fedora 45 onward, with x86_64 mandatory; a normal Plasma Wayland session must pass, while Xwayland is allowed for the app. Other architectures are optional. Dedicated RHEL, Fedora Server, LXQt, and Plasma X11-session qualification are outside this release scope. Add installed-artifact, update, removal, and physical Fedora KDE evidence before claiming first-class qualification.
+- Keep the current Electron release and its `~/.config/Apple Music` profile intact during development and migration. A fresh Qt profile may require one sign-in; no cookie or Widevine state is copied between engines.
+
+This design does not publish a release, approve a Qt-contract exception, transplant Electron's Castlabs updater, bundle a proprietary CDM, ship Apple credentials or a MusicKit private key, or promise playback before the owner test. Release and exception decisions remain separate gates.
+
+## Approaches
+
+1. **Qt Widgets plus Qt WebEngine hosting Apple's web player — chosen.** A C++/CMake Qt shell replaces Electron's desktop host while leaving Apple's player workflow intact. It is the smallest maintained architecture that directly tests the contract and existing app behavior. Apple does not certify Qt WebEngine on Linux; protected playback, provider-use permission, and a legitimate CDM source remain open gates.
+2. **MusicKit on the Web in a Qt shell — reserved alternative.** Apple [documents third-party playback](https://developer.apple.com/musickit/), but this path needs an Apple Developer Program Media ID/private key, signed developer tokens, and a safe token-delivery service. MusicKit still runs in a web renderer and does not establish Qt playback compatibility. Design it separately if the chosen path fails or cannot be cleared.
+3. **Keep Electron as the desktop shell — rejected for this replacement.** It does not meet the Qt-owned desktop boundary. The existing release remains available during validation, but it is not the proposed Qt artifact or a preapproved exception.
+
+## Qt application shape
+
+Add a separate C++/CMake subtree (`qt/`) alongside the legacy Electron sources while validation proceeds. The initial modules are a Qt Widgets application/window, a disk-backed named `QWebEngineProfile`, a navigation and popup policy, a permission policy, and a small privacy/diagnostics adapter. Keep these seams testable without loading Apple content. Avoid a JavaScript bridge or injected scripts into the Apple player unless a specific workflow requires one and provider terms allow it.
+
+The existing Electron app advertises a dedicated web-player window, protected playback, restart retention, KDE launcher/window identity, guarded install and removal, and the listed navigation/privacy safeguards. It has no AAHA-authored media controls, tray, or notification workflow to migrate. The development executable, desktop ID, and XDG data/cache directories are distinct from the Electron release. Configure the profile's storage paths and persistent-cookie policy before creating a page; use `ForcePersistentCookies` for the restart experiment. A documented profile purge removes only the Qt-owned path after explicit user action. Never read, copy, overwrite, or purge Electron cookies, account state, or CDM files. At cutover, resolve any old per-user Electron `.desktop` entry that could shadow an RPM-installed launcher before adopting the stable production desktop identity.
+
+Default to HTTPS Apple/iCloud navigation inside the view, with provider-required sign-in origins reviewed from observed behavior. Send safe external links to the system browser and deny unrecognized schemes. Deny Qt WebEngine permission requests by default and add only evidence-backed exceptions; Qt 6.11 does not expose Electron's `mediaKeySystem` permission in `QWebEnginePermission`, so EME/CDM capability is a separate engine check. Keep the Qt WebEngine sandbox enabled and remote debugging disabled during signed-in use. Optional diagnostics record app-level events and first-seen hostnames, not full URLs, cookies, tokens, license exchanges, media content, or personal library data. Reassess the existing Electron blocklist instead of copying it untested.
+
+## Playback and rights gates
+
+The installed Fedora 45 Qt WebEngine 6.11.2-4 package was built with proprietary-codec support and system FFmpeg according to its [exact Fedora spec](https://src.fedoraproject.org/rpms/qt6-qtwebengine/raw/95c8add/f/qt6-qtwebengine.spec). That makes it a reasonable build target; it does not prove Apple playback. [Qt's feature documentation](https://doc.qt.io/qt-6.11/qtwebengine-features.html) says Widevine is not bundled and a separately installed CDM can be discovered or explicitly selected. Establish a permitted CDM source and use path before full-track testing; do not copy a CDM out of another application's private profile or include it in an RPM. Record exactly what the system supplies, the user obtains, and the artifact ships. A generic DRM/codec preflight can diagnose Qt capability but cannot substitute for the Apple Music test.
+
+Review [Apple's Media Services Terms](https://www.apple.com/legal/internet-services/itunes/), the exact use of its web player, [Google's Widevine terms](https://developers.google.com/widevine/drm/overview), Qt/codec distribution duties, and the chosen repository/channel rules before distribution. The current `NOTICE` identifies the icon as derived from Apple's favicon; [Apple Music identity guidance](https://marketing.services.apple/apple-music-identity-guidelines) makes its rights a release question. Document a sufficient rights basis or replace it with original AAHA artwork before publishing the Qt package. No technical test is treated as provider permission.
+
+## Build, test, and cutover sequence
+
+1. Add the isolated Qt/CMake app and narrow policy tests. Build on Fedora 45 against system Qt Widgets/WebEngine; run basic window, navigation, permission, profile-path, and restart checks without an Apple account. Preserve Electron tests and release files during this stage.
+2. Determine a legitimate CDM path or document a concrete rights/technical blocker. Check Qt recognition with a non-Apple DRM/codec preflight where terms allow. Do not weaken the sandbox or log protected traffic to force a pass.
+3. Produce a versioned local test RPM with a separate development identity and checksum. Give the owner installation/removal instructions and a short privacy-safe checklist. On a physical Fedora KDE Wayland workstation, the owner signs in, plays one subscription track to completion, fully quits/restarts the app, and checks that the account remains signed in. Record the exact artifact, Fedora/Qt versions, and observed outcomes without credentials.
+4. If Qt playback fails, capture reproducible app-level evidence, check reasonable Qt paths, and assess MusicKit or a narrowly scoped renderer fallback. Any non-Qt exception needs a separate strategy decision and explicit owner approval. A whole Electron shell cannot qualify through that exception.
+5. After technical and rights gates pass, implement release-quality desktop integration, an original or cleared icon, guarded installation/update/removal, a maintained DNF RPM repository (COPR if eligible), and Fedora/RHEL-family CI or reviewed maintainer-run Fedora checks until a compliant runner is available. Test the exact installed artifact and lifecycle on every targeted supported Fedora KDE release, with a physical x86_64 workstation check for each qualifying app release.
+6. Post the validation evidence to the open strategy task. Close it and add its direct resolution link to the map only when the test is complete, whether the result is a pass or a reproducible negative finding with alternatives assessed. Make the repository's final fit/change/exception decision separately. Publish or retire the Electron release only through an explicit release/cutover decision.
+
+## Acceptance for the first implementation handoff
+
+A reviewable Qt branch contains the CMake source, policy tests, Fedora build instructions, an isolated installable test RPM, checksum, and a manual account-test checklist. Automated and anonymous checks have recorded results. The owner can run the test without granting the agent account access. Full-track and restart outcomes remain pending until the owner reports them; the branch does not claim a qualified release or close the strategy task beforehand.
