@@ -8,6 +8,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core WebEngineCore WebEngineWidgets Widgets
 
 add_executable(apple-music-aaha-qt-dev
     src/ApplePage.cpp
+    src/HostDiagnostics.cpp
     src/MainWindow.cpp
     src/NavigationPolicy.cpp
     src/ProfileFactory.cpp
@@ -19,7 +20,7 @@ target_link_libraries(apple-music-aaha-qt-dev PRIVATE Qt6::WebEngineWidgets)
 set_target_properties(apple-music-aaha-qt-dev PROPERTIES AUTOMOC ON)
 
 if(BUILD_TESTING)
-    find_package(Qt6 REQUIRED COMPONENTS Test)
+    find_package(Qt6 REQUIRED COMPONENTS Network Test)
 
     add_executable(NavigationPolicyTest
         src/NavigationPolicy.cpp
@@ -57,4 +58,16 @@ if(BUILD_TESTING)
 
     add_test(NAME ApplePageTest COMMAND ApplePageTest)
     set_tests_properties(ApplePageTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(HostDiagnosticsTest
+        src/HostDiagnostics.cpp
+        tests/HostDiagnosticsTest.cpp
+    )
+    target_include_directories(HostDiagnosticsTest PRIVATE src)
+    target_compile_features(HostDiagnosticsTest PRIVATE cxx_std_20)
+    target_link_libraries(HostDiagnosticsTest PRIVATE Qt6::Core Qt6::Network Qt6::Test Qt6::WebEngineCore Qt6::Widgets)
+    set_target_properties(HostDiagnosticsTest PROPERTIES AUTOMOC ON)
+
+    add_test(NAME HostDiagnosticsTest COMMAND HostDiagnosticsTest)
+    set_tests_properties(HostDiagnosticsTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

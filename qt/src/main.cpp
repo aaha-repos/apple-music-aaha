@@ -1,3 +1,4 @@
+#include "HostDiagnostics.h"
 #include "MainWindow.h"
 #include "ProfileFactory.h"
 
@@ -19,10 +20,17 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    // The profile does not own the interceptor; keep it alive until after the profile.
+    std::unique_ptr<HostDiagnostics> hostDiagnostics;
     std::unique_ptr<QWebEngineProfile> profile(createPersistentProfile(*paths, nullptr));
     if (!profile) {
         qCritical() << "Cannot initialize Qt profile";
         return 1;
+    }
+
+    if (HostDiagnostics::enabledFromEnvironment()) {
+        hostDiagnostics = std::make_unique<HostDiagnostics>();
+        profile->setUrlRequestInterceptor(hostDiagnostics.get());
     }
 
     MainWindow window(profile.get(), nullptr,
