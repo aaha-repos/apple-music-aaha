@@ -10,19 +10,19 @@ RPM, and do not copy or use a Chrome, Electron, or other application's CDM.
 No independent rights-cleared CDM source for this Qt app has been established.
 
 The exact Fedora 45 x86_64 RPM was built from committed Git revision
-`6308b94b30b9cf45cbd036fbf4cad60a0eda0117`:
+`844a2bda911da9990d485cc1c1488581dc23936e`:
 
 ```text
-apple-music-aaha-qt-dev-0.1.0-1.git6308b94.fc45.x86_64.rpm
-SHA-256: 8afce403bc4158ed89c5b8522707b41b664d9bcfd43c32eb06d59afbcf6193a4
+apple-music-aaha-qt-dev-0.1.0-1.git844a2bd.fc45.x86_64.rpm
+SHA-256: 8c43c72f6ebf26fc6bf3614884cdff80d6d4881e20c3471ad19397d296a9e038
 ```
 
 After transferring this exact RPM privately to the Fedora workstation, run
 from its directory:
 
 ```bash
-rpm_file=./apple-music-aaha-qt-dev-0.1.0-1.git6308b94.fc45.x86_64.rpm
-printf '%s  %s\n' '8afce403bc4158ed89c5b8522707b41b664d9bcfd43c32eb06d59afbcf6193a4' "$rpm_file" | sha256sum -c -
+rpm_file=./apple-music-aaha-qt-dev-0.1.0-1.git844a2bd.fc45.x86_64.rpm
+printf '%s  %s\n' '8c43c72f6ebf26fc6bf3614884cdff80d6d4881e20c3471ad19397d296a9e038' "$rpm_file" | sha256sum -c -
 rpm -qpi "$rpm_file"
 rpm -qpl "$rpm_file"
 sudo dnf install "$rpm_file"
@@ -32,7 +32,10 @@ Record `cat /etc/fedora-release`, `uname -m`, `echo "$XDG_SESSION_TYPE"`, and
 `rpm -q qt6-qtbase qt6-qtwebengine` for the test environment. In a normal KDE
 Wayland session, launch **Apple Music (AAHA Qt Preview)** from the application
 menu or run `apple-music-aaha-qt-dev`. Confirm the separate preview launcher,
-generic icon, Qt window, and anonymous page navigation. Close the window and
+generic icon, Qt window, and anonymous page navigation. Run
+`apple-music-aaha-qt-dev --print-desktop-file-name`; it should print
+`com.adamandhisagents.applemusic.qtdev`, matching the launcher ID without the
+`.desktop` suffix. Close the window and
 confirm the process exits. If the shell fails, record only a coarse symptom
 (for example, "blank window" or "launcher not found"). The `--smoke-about-blank`
 option offers a no-account startup check.
