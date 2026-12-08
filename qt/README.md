@@ -31,6 +31,29 @@ the page finishes loading:
 QT_QPA_PLATFORM=offscreen build/qt/apple-music-aaha-qt-dev --smoke-about-blank
 ```
 
+## Local Fedora test RPM
+
+The separate development RPM is a **CDM-disabled Qt shell preview**. Build it
+from a committed revision; the script archives that exact Git tree, uses a
+user-owned RPM topdir under `~/.cache/aaha-rpmbuild` by default, and prints the
+RPM path and SHA-256:
+
+```bash
+sudo dnf install rpm-build
+qt/packaging/build-local-rpm.sh HEAD
+```
+
+An extracted Fedora `rpmbuild` binary can be selected with `AAHA_RPMBUILD`.
+The script locates its sibling RPM helpers when they are unpacked outside
+`/usr`. This is a local, unsigned test package; it installs the unique
+`apple-music-aaha-qt-dev` executable and
+`com.adamandhisagents.applemusic.qtdev.desktop` launcher with the system
+`audio-x-generic` icon. It does not install the Electron launcher, icon,
+profile, or a CDM. See [TESTING.md](TESTING.md) for the exact artifact checksum,
+Fedora install/removal steps, and the conditional owner account-test checklist.
+That checksum applies to the prebuilt RPM named there; a fresh build from
+`HEAD` has its own printed revision and checksum.
+
 ## Sign-in data and privacy
 
 The Qt build starts with a fresh, named WebEngine profile. When the later

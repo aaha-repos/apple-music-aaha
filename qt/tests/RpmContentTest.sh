@@ -20,6 +20,7 @@ if [[ -z "$rpm_path" || ! -f "$rpm_path" ]]; then
     echo "test RPM does not exist: $rpm_path" >&2
     exit 1
 fi
+rpm_path=$(realpath "$rpm_path")
 
 fail() {
     echo "RPM content rejected: $*" >&2
@@ -35,10 +36,24 @@ requires=$(rpm -qp --requires "$rpm_path")
 for required in \
     /usr/bin/apple-music-aaha-qt-dev \
     /usr/share/applications/com.adamandhisagents.applemusic.qtdev.desktop \
-    /usr/share/doc/apple-music-aaha-qt-dev/NOTICE \
-    /usr/share/licenses/apple-music-aaha-qt-dev/LICENSE; do
+    /usr/share/doc/apple-music-aaha-qt-dev-0.1.0/NOTICE \
+    /usr/share/licenses/apple-music-aaha-qt-dev-0.1.0/LICENSE; do
     grep -Fxq "$required" <<<"$file_list" || fail "missing $required"
 done
+
+# This preview installs exactly these four files (plus RPM's doc directories).
+# An unexpected payload file fails even if it has an innocuous name.
+while IFS= read -r entry; do
+    case "$entry" in
+        /usr/bin/apple-music-aaha-qt-dev|\
+        /usr/share/applications/com.adamandhisagents.applemusic.qtdev.desktop|\
+        /usr/share/doc/apple-music-aaha-qt-dev-0.1.0|\
+        /usr/share/doc/apple-music-aaha-qt-dev-0.1.0/NOTICE|\
+        /usr/share/licenses/apple-music-aaha-qt-dev-0.1.0|\
+        /usr/share/licenses/apple-music-aaha-qt-dev-0.1.0/LICENSE) ;;
+        *) fail "unexpected payload path: $entry" ;;
+    esac
+done <<<"$file_list"
 
 if grep -Eiq '(^|/)(electron([^/]*|/)|libwidevinecdm\.so$|[^/]*favicon[^/]*$|com\.adamandhisagents\.applemusic\.desktop$)|(^|/)\.config/Apple Music(/|$)|^/usr/share/icons(/|$)|^/(home|root)/' <<<"$file_list"; then
     fail "forbidden payload path in RPM file list"
@@ -62,8 +77,8 @@ if grep -Eq '^([[:space:]]*Icon=|[[:space:]]*Exec=).*com\.adamandhisagents\.appl
     fail "production desktop identity in launcher"
 fi
 
-strings "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
-    | grep -Fq -- '--widevine-path=/dev/null/aaha-widevine-disabled' \
+grep -aFq -- '--widevine-path=/dev/null/aaha-widevine-disabled' \
+    "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
     || fail "CDM discovery guard missing from executable"
 
 echo "RPM content PASS: isolated Qt executable, desktop entry, license, notice, and CDM guard"
