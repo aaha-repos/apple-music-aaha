@@ -10,19 +10,20 @@ RPM, and do not copy or use a Chrome, Electron, or other application's CDM.
 No independent rights-cleared CDM source for this Qt app has been established.
 
 The exact Fedora 45 x86_64 RPM was built from committed Git revision
-`844a2bda911da9990d485cc1c1488581dc23936e`:
+`35e3f601fff8db824a0ad3a67c411a90d0b5aff7`. It supersedes the
+`844a2bd` preview:
 
 ```text
-apple-music-aaha-qt-dev-0.1.0-1.git844a2bd.fc45.x86_64.rpm
-SHA-256: 8c43c72f6ebf26fc6bf3614884cdff80d6d4881e20c3471ad19397d296a9e038
+/home/aiowner/.cache/aaha-rpmbuild/apple-music-aaha-qt-dev/35e3f601fff8db824a0ad3a67c411a90d0b5aff7/RPMS/x86_64/apple-music-aaha-qt-dev-0.1.0-1.git35e3f60.fc45.x86_64.rpm
+SHA-256: e89ccca1cea4b96e08ad106879fb9bd49d245f7e42bd27b6b177b68755471b38
 ```
 
 After transferring this exact RPM privately to the Fedora workstation, run
 from its directory:
 
 ```bash
-rpm_file=./apple-music-aaha-qt-dev-0.1.0-1.git844a2bd.fc45.x86_64.rpm
-printf '%s  %s\n' '8c43c72f6ebf26fc6bf3614884cdff80d6d4881e20c3471ad19397d296a9e038' "$rpm_file" | sha256sum -c -
+rpm_file=./apple-music-aaha-qt-dev-0.1.0-1.git35e3f60.fc45.x86_64.rpm
+printf '%s  %s\n' 'e89ccca1cea4b96e08ad106879fb9bd49d245f7e42bd27b6b177b68755471b38' "$rpm_file" | sha256sum -c -
 rpm -qpi "$rpm_file"
 rpm -qpl "$rpm_file"
 rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' qt6-qtwebengine
