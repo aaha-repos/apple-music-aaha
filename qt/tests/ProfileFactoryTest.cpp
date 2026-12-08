@@ -11,8 +11,30 @@
 
 #include <memory>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
+
+class TestHome {
+public:
+    explicit TestHome(const QString &path)
+        : hadHome(qEnvironmentVariableIsSet("HOME")), oldHome(qgetenv("HOME"))
+    {
+        qputenv("HOME", QFile::encodeName(path));
+    }
+
+    ~TestHome()
+    {
+        if (hadHome)
+            qputenv("HOME", oldHome);
+        else
+            qunsetenv("HOME");
+    }
+
+private:
+    bool hadHome;
+    QByteArray oldHome;
+};
 
 class XdgHomes {
 public:
@@ -68,6 +90,12 @@ private slots:
     void rejectsUncreatablePath_data();
     void rejectsUncreatablePath();
     void rejectsUnrelatedProfilePaths();
+    void rejectsRelativeXdgHomes_data();
+    void rejectsRelativeXdgHomes();
+    void rejectsXdgHomesInsideElectronProfile_data();
+    void rejectsXdgHomesInsideElectronProfile();
+    void securesOrganizationDirectories_data();
+    void securesOrganizationDirectories();
 };
 
 void ProfileFactoryTest::resolvesIsolatedPrivatePaths()
@@ -164,6 +192,121 @@ void ProfileFactoryTest::rejectsUnrelatedProfilePaths()
     std::unique_ptr<QWebEngineProfile> profile(createPersistentProfile(wrongPaths, nullptr));
     QVERIFY(profile == nullptr);
     QCOMPARE(directoryMode(unrelated), mode_t(0755));
+}
+
+void ProfileFactoryTest::rejectsRelativeXdgHomes_data()
+{
+    QTest::addColumn<bool>("relativeDataHome");
+    QTest::newRow("data") << true;
+    QTest::newRow("cache") << false;
+}
+
+void ProfileFactoryTest::rejectsRelativeXdgHomes()
+{
+    QFETCH(bool, relativeDataHome);
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    TestHome home(root.path());
+    XdgHomes homes(root.path());
+    QCOMPARE(QDir::homePath(), root.path());
+    qputenv(relativeDataHome ? "XDG_DATA_HOME" : "XDG_CACHE_HOME", "relative-home");
+
+    QString error;
+    const auto paths = resolveProfilePaths(&error);
+    QVERIFY(!paths.has_value());
+    QVERIFY(!error.isEmpty());
+
+    const ProfilePaths fallback {
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation),
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+    };
+    QVERIFY(createPersistentProfile(fallback, nullptr) == nullptr);
+}
+
+void ProfileFactoryTest::rejectsXdgHomesInsideElectronProfile_data()
+{
+    QTest::addColumn<bool>("dataHome");
+    QTest::addColumn<bool>("viaSymlink");
+    QTest::newRow("data-direct") << true << false;
+    QTest::newRow("cache-direct") << false << false;
+    QTest::newRow("data-symlink") << true << true;
+    QTest::newRow("cache-symlink") << false << true;
+}
+
+void ProfileFactoryTest::rejectsXdgHomesInsideElectronProfile()
+{
+    QFETCH(bool, dataHome);
+    QFETCH(bool, viaSymlink);
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    TestHome home(root.path());
+    XdgHomes homes(root.path());
+    QCOMPARE(QDir::homePath(), root.path());
+
+    const QString electronProfile = QDir(root.path()).filePath(QStringLiteral(".config/Apple Music"));
+    QVERIFY(QDir().mkpath(electronProfile));
+    const QString marker = QDir(electronProfile).filePath(QStringLiteral("existing-state"));
+    QFile file(marker);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+
+    QString configuredHome = electronProfile;
+    if (viaSymlink) {
+        configuredHome = QDir(root.path()).filePath(QStringLiteral("linked-home"));
+        QVERIFY(::symlink(QFile::encodeName(electronProfile).constData(),
+                          QFile::encodeName(configuredHome).constData()) == 0);
+    }
+    qputenv(dataHome ? "XDG_DATA_HOME" : "XDG_CACHE_HOME", QFile::encodeName(configuredHome));
+
+    QString error;
+    const auto paths = resolveProfilePaths(&error);
+    QVERIFY(!paths.has_value());
+    QVERIFY(!error.isEmpty());
+
+    const ProfilePaths unsafe {
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation),
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+    };
+    QVERIFY(createPersistentProfile(unsafe, nullptr) == nullptr);
+    QVERIFY(QFileInfo(marker).isFile());
+    QVERIFY(!QFileInfo(QDir(electronProfile).filePath(QStringLiteral("Adam And His Agents"))).exists());
+}
+
+void ProfileFactoryTest::securesOrganizationDirectories_data()
+{
+    QTest::addColumn<bool>("existingLooseParents");
+    QTest::newRow("new") << false;
+    QTest::newRow("existing-loose") << true;
+}
+
+void ProfileFactoryTest::securesOrganizationDirectories()
+{
+    QFETCH(bool, existingLooseParents);
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    XdgHomes homes(root.path());
+
+    for (const QString &base : {homes.dataHome, homes.cacheHome}) {
+        QVERIFY(QDir().mkpath(base));
+        QVERIFY(::chmod(QFile::encodeName(base).constData(), 0755) == 0);
+        if (existingLooseParents) {
+            const QString organization = QDir(base).filePath(QStringLiteral("Adam And His Agents"));
+            QVERIFY(QDir().mkpath(organization));
+            QVERIFY(::chmod(QFile::encodeName(organization).constData(), 0755) == 0);
+        }
+    }
+
+    QString error;
+    const auto paths = resolveProfilePaths(&error);
+    QVERIFY2(paths.has_value(), qPrintable(error));
+    for (const QString &path : {paths->storage, paths->cache}) {
+        const QString organization = QFileInfo(path).absolutePath();
+        QCOMPARE(QFileInfo(organization).fileName(), QStringLiteral("Adam And His Agents"));
+        QCOMPARE(directoryMode(organization), mode_t(0700));
+        QCOMPARE(directoryMode(path), mode_t(0700));
+    }
+    QCOMPARE(directoryMode(homes.dataHome), mode_t(0755));
+    QCOMPARE(directoryMode(homes.cacheHome), mode_t(0755));
 }
 
 QTEST_MAIN(ProfileFactoryTest)
