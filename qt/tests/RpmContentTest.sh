@@ -32,6 +32,8 @@ package_name=$(rpm -qp --queryformat '%{NAME}' "$rpm_path")
 
 file_list=$(rpm -qpl "$rpm_path")
 requires=$(rpm -qp --requires "$rpm_path")
+grep -Fxq 'qt6-qtwebengine(x86-64) = 6.11.2-4.fc45' <<<"$requires" \
+    || fail "missing exact reviewed Qt WebEngine runtime requirement"
 
 for required in \
     /usr/bin/apple-music-aaha-qt-dev \
@@ -86,9 +88,16 @@ fi
 desktop_name=$(env QT_QPA_PLATFORM=offscreen \
     XDG_DATA_HOME="$extract_dir/data" XDG_CACHE_HOME="$extract_dir/cache" \
     timeout 10s "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
-    --smoke-about-blank --print-desktop-file-name)
+    --print-desktop-file-name)
 [[ "$desktop_name" == com.adamandhisagents.applemusic.qtdev ]] \
     || fail "Qt runtime desktop file name is ${desktop_name:-<empty>}"
+
+env QT_QPA_PLATFORM=offscreen \
+    XDG_DATA_HOME="$extract_dir/data" XDG_CACHE_HOME="$extract_dir/cache" \
+    timeout 10s "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \
+    --smoke-about-blank || fail "packaged Qt WebEngine blank-page smoke failed"
+[[ -d "$extract_dir/data/Adam And His Agents/apple-music-aaha-qt-dev" ]] \
+    || fail "packaged smoke did not create the isolated Qt profile"
 
 grep -aFq -- '--widevine-path=/dev/null/aaha-widevine-disabled' \
     "$extract_dir/usr/bin/apple-music-aaha-qt-dev" \

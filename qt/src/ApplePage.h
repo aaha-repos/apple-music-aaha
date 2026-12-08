@@ -17,5 +17,9 @@ protected:
     QWebEnginePage *createWindow(WebWindowType type) override;
 
 private:
+    void closeOrphanPopup();
+
     std::function<void(const QUrl &)> m_openExternal;
+    bool m_isPopup = false;
+    bool m_hasProviderNavigation = false;
 };

@@ -12,7 +12,8 @@ BuildRequires:  ninja-build
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtwebengine-devel
 Requires:       qt6-qtbase%{?_isa}
-Requires:       qt6-qtwebengine%{?_isa}
+# Source-reviewed CDM guard is specific to Fedora 45's Qt WebEngine 6.11.2-4.
+Requires:       qt6-qtwebengine%{?_isa} = 6.11.2-4.fc45
 
 %global debug_package %{nil}
 

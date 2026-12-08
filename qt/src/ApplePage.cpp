@@ -5,6 +5,7 @@
 #include <QWebEnginePermission>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
+#include <QTimer>
 
 #include <utility>
 
@@ -24,12 +25,16 @@ bool ApplePage::acceptNavigationRequest(const QUrl &url, NavigationType, bool is
 
     switch (classifyTopLevelNavigation(url)) {
     case NavigationDisposition::InApp:
+        if (m_isPopup && url.scheme() == QStringLiteral("https"))
+            m_hasProviderNavigation = true;
         return true;
     case NavigationDisposition::External:
         if (m_openExternal)
             m_openExternal(url);
+        closeOrphanPopup();
         return false;
     case NavigationDisposition::Block:
+        closeOrphanPopup();
         return false;
     }
     return false;
@@ -47,9 +52,20 @@ QWebEnginePage *ApplePage::createWindow(WebWindowType)
     popupView->resize(960, 720);
 
     auto *popupPage = new ApplePage(profile(), m_openExternal, popupView);
+    popupPage->m_isPopup = true;
     popupView->setPage(popupPage);
     connect(popupPage, &QWebEnginePage::windowCloseRequested,
             popupView, &QWebEngineView::close);
     popupView->show();
     return popupPage;
+}
+
+void ApplePage::closeOrphanPopup()
+{
+    if (!m_isPopup || m_hasProviderNavigation)
+        return;
+    if (auto *popupView = QWebEngineView::forPage(this)) {
+        // Defer destruction until Qt WebEngine finishes the navigation callback.
+        QTimer::singleShot(0, popupView, [popupView] { popupView->close(); });
+    }
 }

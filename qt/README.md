@@ -49,8 +49,11 @@ The script locates its sibling RPM helpers when they are unpacked outside
 `apple-music-aaha-qt-dev` executable and
 `com.adamandhisagents.applemusic.qtdev.desktop` launcher with the system
 `audio-x-generic` icon. It does not install the Electron launcher, icon,
-profile, or a CDM. See [TESTING.md](TESTING.md) for the exact artifact checksum,
-Fedora install/removal steps, and the conditional owner account-test checklist.
+profile, or a CDM. This preview RPM requires the exact reviewed Fedora 45
+`qt6-qtwebengine-6.11.2-4.fc45` runtime; a different host build requires guard
+revalidation and a new RPM, not a Qt downgrade. See [TESTING.md](TESTING.md)
+for the exact artifact checksum, Fedora install/removal steps, and the
+conditional owner account-test checklist.
 That checksum applies to the prebuilt RPM named there; a fresh build from
 `HEAD` has its own printed revision and checksum.
 

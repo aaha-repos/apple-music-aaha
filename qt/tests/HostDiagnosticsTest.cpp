@@ -1,5 +1,6 @@
 #include "HostDiagnostics.h"
 
+#include <QDebug>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSignalSpy>
@@ -20,7 +21,7 @@ QStringList capturedMessages;
 
 void captureInfo(QtMsgType type, const QMessageLogContext &, const QString &message)
 {
-    if (type != QtInfoMsg)
+    if (type != QtInfoMsg || !message.startsWith(QStringLiteral("Qt request host: ")))
         return;
     QMutexLocker lock(&capturedMessagesMutex);
     capturedMessages.append(message);
@@ -75,6 +76,7 @@ class HostDiagnosticsTest : public QObject {
 private slots:
     void requiresExplicitOptIn();
     void recordsOnlyNormalizedHostname();
+    void ignoresUnrelatedQtInfoMessages();
     void recordsEachHostOnlyOnce();
     void ignoresInvalidAndNonNetworkHosts();
     void deduplicatesConcurrentRequests();
@@ -102,6 +104,17 @@ void HostDiagnosticsTest::recordsOnlyNormalizedHostname()
 
     QCOMPARE(capture.messages(), QStringList {QStringLiteral("Qt request host: music.apple.com")});
     QVERIFY(!capture.messages().join(QLatin1Char(' ')).contains(QStringLiteral("secret")));
+}
+
+void HostDiagnosticsTest::ignoresUnrelatedQtInfoMessages()
+{
+    HostDiagnostics diagnostics;
+    InfoCapture capture;
+
+    qInfo().noquote() << "Qt WebEngine initialized";
+    diagnostics.recordHost(QUrl(QStringLiteral("https://music.apple.com/")));
+
+    QCOMPARE(capture.messages(), QStringList {QStringLiteral("Qt request host: music.apple.com")});
 }
 
 void HostDiagnosticsTest::recordsEachHostOnlyOnce()

@@ -7,6 +7,8 @@
 #include <QTest>
 #include <QWebEnginePermission>
 #include <QWebEngineProfile>
+#include <QWebEngineUrlRequestInfo>
+#include <QWebEngineUrlRequestInterceptor>
 #include <QWebEngineView>
 
 #include <vector>
@@ -20,6 +22,11 @@ public:
     using ApplePage::createWindow;
 };
 
+class BlockNetworkRequests : public QWebEngineUrlRequestInterceptor {
+public:
+    void interceptRequest(QWebEngineUrlRequestInfo &info) override { info.block(true); }
+};
+
 } // namespace
 
 class ApplePageTest : public QObject {
@@ -31,6 +38,7 @@ private slots:
     void safeExternalNavigationCallsInjectedOpener();
     void unsafeSchemeIsDeniedWithoutOpening();
     void popupUsesSameProfileAndNavigationPolicy();
+    void popupKeepsAppleSignInNavigationOpen();
     void permissionsAreDeniedByDefault();
     void blankWindowLoadsWithSuppliedProfile();
 };
@@ -114,6 +122,37 @@ void ApplePageTest::popupUsesSameProfileAndNavigationPolicy()
     popup->load(external);
     QTRY_COMPARE(opened.size(), size_t(1));
     QCOMPARE(opened.front(), external);
+    QTRY_VERIFY(popupView.isNull());
+}
+
+void ApplePageTest::popupKeepsAppleSignInNavigationOpen()
+{
+    BlockNetworkRequests blockNetwork;
+    QWebEngineProfile profile;
+    profile.setUrlRequestInterceptor(&blockNetwork);
+    std::vector<QUrl> opened;
+    QWebEngineView hostView;
+    auto *page = new TestApplePage(&profile,
+                                   [&opened](const QUrl &url) { opened.push_back(url); },
+                                   &hostView);
+    hostView.setPage(page);
+    hostView.show();
+
+    QWebEnginePage *popup = page->createWindow(QWebEnginePage::WebBrowserWindow);
+    QPointer<QWebEngineView> popupView = QWebEngineView::forPage(popup);
+    QVERIFY(popupView);
+    const QUrl signIn(QStringLiteral("https://appleid.apple.com/"));
+    QSignalSpy signInStarted(popup, &QWebEnginePage::loadStarted);
+    popup->load(signIn);
+    QTRY_VERIFY(!signInStarted.isEmpty());
+    QTRY_COMPARE(popup->url(), signIn);
+    QTRY_VERIFY(popupView->isVisible());
+    QCOMPARE(popup->profile(), &profile);
+    const QUrl external(QStringLiteral("https://example.org/help"));
+    popup->load(external);
+    QTRY_COMPARE(opened.size(), size_t(1));
+    QTest::qWait(100);
+    QVERIFY(popupView);
     popupView->close();
     QTRY_VERIFY(popupView.isNull());
 }

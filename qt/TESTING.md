@@ -25,6 +25,20 @@ rpm_file=./apple-music-aaha-qt-dev-0.1.0-1.git844a2bd.fc45.x86_64.rpm
 printf '%s  %s\n' '8c43c72f6ebf26fc6bf3614884cdff80d6d4881e20c3471ad19397d296a9e038' "$rpm_file" | sha256sum -c -
 rpm -qpi "$rpm_file"
 rpm -qpl "$rpm_file"
+rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' qt6-qtwebengine
+```
+
+The Qt WebEngine command must report **`6.11.2-4.fc45.x86_64`** before
+installation. This local preview RPM requires that exact reviewed Fedora 45
+WebEngine build because its CDM discovery guard depends on that source. If the
+workstation has a different build, **stop**: revalidate the guard against that
+build and rebuild a new preview RPM. Do not accept a DNF transaction that
+downgrades Qt WebEngine to satisfy this preview package.
+
+If the runtime matches, install the local preview and review DNF's proposed
+transaction before accepting it:
+
+```bash
 sudo dnf install "$rpm_file"
 ```
 
@@ -50,6 +64,21 @@ Package removal does not delete the separate Qt profile under
 `~/.local/share/Adam And His Agents/apple-music-aaha-qt-dev` or its cache under
 `~/.cache/Adam And His Agents/apple-music-aaha-qt-dev`. The Electron profile at
 `~/.config/Apple Music` is outside this package's install and removal path.
+
+To discard **only** the Qt preview profile after closing every preview window,
+confirm in System Monitor that `apple-music-aaha-qt-dev` is no longer running.
+In Dolphin, show hidden files (Ctrl+H), then inspect these exact default paths:
+
+- `~/.local/share/Adam And His Agents/apple-music-aaha-qt-dev`
+- `~/.cache/Adam And His Agents/apple-music-aaha-qt-dev`
+
+Verify each path ends in `Adam And His Agents/apple-music-aaha-qt-dev`, then
+move only those two app directories to Trash. If either path is absent, leave
+it alone. If you used custom `XDG_DATA_HOME` or `XDG_CACHE_HOME`, locate and
+verify the corresponding app directory under those roots instead. Review the
+two entries in Trash before emptying it; emptying Trash permanently removes
+the Qt session data. Leave `~/.config/Apple Music` intact. This preview has no
+automated profile purge.
 
 ## Conditional account test for a later build
 
