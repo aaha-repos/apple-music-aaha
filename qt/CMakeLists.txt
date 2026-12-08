@@ -4,8 +4,22 @@ project(AppleMusicAahaQt LANGUAGES CXX)
 
 include(CTest)
 
+find_package(Qt6 REQUIRED COMPONENTS Core WebEngineCore WebEngineWidgets Widgets)
+
+add_executable(apple-music-aaha-qt-dev
+    src/ApplePage.cpp
+    src/MainWindow.cpp
+    src/NavigationPolicy.cpp
+    src/ProfileFactory.cpp
+    src/main.cpp
+)
+target_include_directories(apple-music-aaha-qt-dev PRIVATE src)
+target_compile_features(apple-music-aaha-qt-dev PRIVATE cxx_std_20)
+target_link_libraries(apple-music-aaha-qt-dev PRIVATE Qt6::WebEngineWidgets)
+set_target_properties(apple-music-aaha-qt-dev PROPERTIES AUTOMOC ON)
+
 if(BUILD_TESTING)
-    find_package(Qt6 REQUIRED COMPONENTS Core Test WebEngineCore Widgets)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
 
     add_executable(NavigationPolicyTest
         src/NavigationPolicy.cpp
@@ -29,4 +43,18 @@ if(BUILD_TESTING)
 
     add_test(NAME ProfileFactoryTest COMMAND ProfileFactoryTest)
     set_tests_properties(ProfileFactoryTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(ApplePageTest
+        src/ApplePage.cpp
+        src/MainWindow.cpp
+        src/NavigationPolicy.cpp
+        tests/ApplePageTest.cpp
+    )
+    target_include_directories(ApplePageTest PRIVATE src)
+    target_compile_features(ApplePageTest PRIVATE cxx_std_20)
+    target_link_libraries(ApplePageTest PRIVATE Qt6::Test Qt6::WebEngineWidgets)
+    set_target_properties(ApplePageTest PROPERTIES AUTOMOC ON)
+
+    add_test(NAME ApplePageTest COMMAND ApplePageTest)
+    set_tests_properties(ApplePageTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
